@@ -33,7 +33,7 @@ export const BUS = {
 // the volume and merges set the fare.
 export const ECONOMY = {
   fares: [2, 7, 25, 90],                  // coins per passenger, by bus tier
-  addBus: { base: 10, growth: 1.12 },     // nth bus bought costs base * growth^n
+  addBus: { base: 5, growth: 1.12 },     // nth bus bought costs base * growth^n
   merge: { base: 20, growth: 1.2 },
   routeUpgrade: [12000],                  // cost to move from route i to i+1
   // Stop prices live on each route (levels.js) and restart on a new route.

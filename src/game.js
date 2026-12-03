@@ -27,14 +27,32 @@ export class Game {
     this.stops = [];
     this.pendingMerge = false;
     this.mergesInFlight = 0;
+    this.flying = new Set(); // merged-away buses mid-animation
     this.switching = false;
     this.bought = { bus: 0, merge: 0 }; // lifetime purchases (drive prices)
     this.onLevelChanged = null;
 
-    this.loadLevel(0);
+    this.restart(0);
+  }
+
+  // Start a route from scratch: no coins, two old buses, starting stops.
+  restart(index) {
+    for (const b of this.buses) b.dispose();
+    this.buses = [];
+    this.money = 0;
+    this.bought = { bus: 0, merge: 0 };
+    this.switching = false;
+    this.loadLevel(index);
     for (let i = 0; i < START_BUSES; i++) {
       this.spawnBus(0, (i / START_BUSES) * this.track.length + 4, false);
     }
+  }
+
+  // Settings → switch route: restart the chosen route behind the transition.
+  switchRoute(index) {
+    if (this.switching) return;
+    this.switching = true;
+    this.ui.transition(LEVELS[index].name, () => this.restart(index));
   }
 
   // ---------------------------------------------------------------- routes
@@ -46,6 +64,8 @@ export class Game {
     clearFx();
     this.pendingMerge = false;
     this.mergesInFlight = 0;
+    for (const v of this.flying) v.dispose();
+    this.flying.clear();
 
     // Drop anyone mid-walk; seated riders stay on their bus.
     for (const p of [...people]) if (!p.seated) p.dispose();
@@ -214,6 +234,7 @@ export class Game {
     target.merging = true;
     for (const v of victims) {
       this.buses.splice(this.buses.indexOf(v), 1);
+      this.flying.add(v);
       const start = v.root.position.clone();
       const spin = v.root.rotation.y;
       tween(0.6, (k) => {
@@ -221,7 +242,10 @@ export class Game {
         v.root.position.y = start.y + Math.sin(k * Math.PI) * 3;
         v.root.scale.setScalar(1 - 0.7 * k);
         v.root.rotation.y = spin + k * 6;
-      }, () => v.dispose(), easeInOut);
+      }, () => {
+        v.dispose();
+        this.flying.delete(v);
+      }, easeInOut);
     }
     delay(0.6, () => {
       target.setTier(t + 1);

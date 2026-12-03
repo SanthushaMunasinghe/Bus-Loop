@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LEVELS } from './levels.js';
 
 export function formatCoins(n) {
   if (n < 1000) return String(Math.floor(n));
@@ -46,6 +47,24 @@ export class UI {
 
   bind(game) {
     this.game = game;
+
+    // One button per route in settings; picking one restarts it.
+    const list = $('route-list');
+    this.routeBtns = LEVELS.map((level, i) => {
+      const b = document.createElement('button');
+      b.className = 'buy';
+      b.innerHTML = `<span class="price">${level.name}</span>`;
+      b.addEventListener('click', () => {
+        this.setPaused(false);
+        game.switchRoute(i);
+      });
+      list.appendChild(b);
+      return b;
+    });
+    $('settings-btn').addEventListener('click', () => {
+      this.routeBtns.forEach((b, i) => b.classList.toggle('current', i === game.levelIndex));
+    });
+
     this.cards.merge.btn.addEventListener('click', () => game.merge());
     this.cards.bus.btn.addEventListener('click', () => game.addBus());
     this.cards.stop.btn.addEventListener('click', () => game.addStop());

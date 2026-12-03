@@ -261,3 +261,9 @@ html, body {
 @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
   #rotate { display: flex; }
 }
+
+/* Route switcher in settings */
+.sheet p small { font-size: 3.4cqw; opacity: 0.9; }
+#route-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5cqw; }
+#route-list .buy .price { font-size: 5.5cqw; }
+#route-list .buy.current { background: linear-gradient(#9cf06a, #4fc63a); box-shadow: inset 0 -1.3cqw 0 #2f9a26; }
