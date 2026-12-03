@@ -2,8 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#145a2e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Bus Loop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     {
@@ -15,7 +21,106 @@
   </script>
 </head>
 <body>
-  <div id="hud">Bus Loop — prototype</div>
+  <div id="app">
+    <canvas id="scene"></canvas>
+
+    <div id="hud">
+      <div id="coin-pill"><i class="coin"></i><span id="coins">0</span></div>
+      <button id="settings-btn" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><path fill="#fff" stroke="#0d3b1d" stroke-width="1.4" stroke-linejoin="round" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.8c.1.6.1 1.2 0 1.8l2 1.8-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.8c-.1-.6-.1-1.2 0-1.8l-2-1.8 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5) scale(1 .92)"/></svg>
+      </button>
+    </div>
+
+    <div id="floaters"></div>
+
+    <div id="panel">
+      <div class="card" id="card-merge">
+        <div class="card-title">MERGE BUSES</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 150 52">
+            <g transform="translate(4 6)"><use href="#bus" fill="#e0ad48"/></g>
+            <path d="M66 26h14m-6-7 7 7-7 7" stroke="#0d3b1d" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M66 26h14m-6-7 7 7-7 7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <g transform="translate(88 6)"><use href="#bus" fill="#2f86f2"/></g>
+            <path d="M138 6l5-5M141 13l7-2M134 2l1-6" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <button class="buy" id="btn-merge"><i class="coin"></i><span class="price">FREE</span></button>
+      </div>
+
+      <div class="card" id="card-bus">
+        <div class="card-title">ADD BUSES</div>
+        <div class="badge" id="badge-bus">2/10</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 150 52">
+            <g transform="translate(22 6)"><use href="#bus" fill="#e0ad48"/></g>
+            <path d="M104 26h22M115 15v22" stroke="#0d3b1d" stroke-width="10" stroke-linecap="round"/>
+            <path d="M104 26h22M115 15v22" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <button class="buy" id="btn-bus"><i class="coin"></i><span class="price">FREE</span></button>
+      </div>
+
+      <div class="card" id="card-stop">
+        <div class="card-title">ADD BUS STOPS</div>
+        <div class="badge" id="badge-stop">2/5</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 150 52">
+            <path d="M28 10l-5-5M24 18l-7-1" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/>
+            <rect x="52" y="30" width="5" height="20" rx="2" fill="#9aa0a6" stroke="#0d3b1d" stroke-width="2"/>
+            <rect x="38" y="3" width="33" height="29" rx="7" fill="#2b8de9" stroke="#0d3b1d" stroke-width="3"/>
+            <rect x="45" y="11" width="19" height="12" rx="3" fill="#fff"/>
+            <path d="M94 26h22M105 15v22" stroke="#0d3b1d" stroke-width="10" stroke-linecap="round"/>
+            <path d="M94 26h22M105 15v22" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <button class="buy" id="btn-stop"><i class="coin"></i><span class="price">FREE</span></button>
+      </div>
+
+      <div class="card disabled" id="card-route">
+        <div class="card-title">UPGRADE ROUTE</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 150 52">
+            <path d="M40 10c10-6 20 2 30 0s18 2 18 14-8 22-28 22-30-6-30-18 4-14 10-18z" fill="none" stroke="#0d3b1d" stroke-width="11"/>
+            <path d="M40 10c10-6 20 2 30 0s18 2 18 14-8 22-28 22-30-6-30-18 4-14 10-18z" fill="none" stroke="#b9bec4" stroke-width="7"/>
+            <path d="M104 44V22h-8l14-16 14 16h-8v22z" fill="#45d34a" stroke="#0d3b1d" stroke-width="3" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <button class="buy" id="btn-route" disabled><span class="price">SOON</span></button>
+      </div>
+    </div>
+
+    <div id="settings" class="hidden">
+      <div class="sheet">
+        <div class="card-title">SETTINGS</div>
+        <p>Prototype build. Upgrades are free.</p>
+        <button class="buy" id="btn-restart"><span class="price">RESTART</span></button>
+        <button class="buy secondary" id="btn-close"><span class="price">CLOSE</span></button>
+      </div>
+    </div>
+
+    <div id="rotate">
+      <div class="rotate-icon">📱</div>
+      <div>Rotate your phone<br />to portrait</div>
+    </div>
+  </div>
+
+  <!-- Shared bus icon for the upgrade cards -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <g id="bus">
+        <rect x="2" y="2" width="56" height="30" rx="8" stroke="#0d3b1d" stroke-width="3"/>
+        <rect x="8" y="7" width="10" height="10" rx="2" fill="#bfe9ff"/>
+        <rect x="21" y="7" width="10" height="10" rx="2" fill="#bfe9ff"/>
+        <rect x="34" y="7" width="10" height="10" rx="2" fill="#bfe9ff"/>
+        <rect x="47" y="7" width="7" height="13" rx="2" fill="#bfe9ff"/>
+        <rect x="2" y="21" width="56" height="3" fill="#fff" opacity=".7"/>
+        <circle cx="15" cy="33" r="6" fill="#2a2a2e" stroke="#0d3b1d" stroke-width="2"/>
+        <circle cx="45" cy="33" r="6" fill="#2a2a2e" stroke="#0d3b1d" stroke-width="2"/>
+      </g>
+    </defs>
+  </svg>
+
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

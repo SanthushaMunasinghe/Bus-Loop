@@ -1,24 +1,240 @@
+:root {
+  --stroke: #0d3b1d;
+  --card: #1a7038;
+  --card-dark: #0f4a24;
+  --card-head: #2a9a50;
+  --gold-1: #ffe455;
+  --gold-2: #ffc21a;
+  --gold-3: #d98c00;
+}
+
+* { box-sizing: border-box; }
+
 html, body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #87b5e0;
-  font-family: system-ui, sans-serif;
+  background: #0f3d22;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
 }
 
-canvas {
+/* Portrait-only stage: on wide screens it letterboxes to a phone shape. */
+#app {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  width: min(100vw, calc(100dvh * 9 / 16));
+  margin: 0 auto;
+  overflow: hidden;
+  background: #93d45a;
+  container-type: size;
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: block;
 }
 
-#hud {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  padding: 6px 10px;
+/* Chunky outlined text, like the reference UI. */
+.outlined, .card-title, #coins, .buy .price, .floater, .badge, #rotate, .sheet p {
   color: #fff;
-  background: rgba(0, 0, 0, 0.45);
-  border-radius: 6px;
-  font-size: 14px;
+  text-shadow:
+    0 0.55cqw 0 var(--stroke),
+    0.35cqw 0 0 var(--stroke), -0.35cqw 0 0 var(--stroke),
+    0 0.35cqw 0 var(--stroke), 0 -0.35cqw 0 var(--stroke),
+    0.25cqw 0.25cqw 0 var(--stroke), -0.25cqw 0.25cqw 0 var(--stroke),
+    0.25cqw -0.25cqw 0 var(--stroke), -0.25cqw -0.25cqw 0 var(--stroke);
+}
+
+/* ---------- top HUD ---------- */
+#hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 13cqh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
-  user-select: none;
+}
+
+#coin-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5cqw;
+  min-width: 46cqw;
+  height: 10cqw;
+  padding: 0 6cqw 0 3cqw;
+  background: linear-gradient(#1d7a3e, #145c2f);
+  border: 0.8cqw solid var(--card-dark);
+  border-radius: 3cqw;
+  box-shadow: inset 0 0.6cqw 0 rgba(255,255,255,0.12), 0 0.9cqw 0 rgba(10,50,25,0.55);
+}
+#coin-pill.bump { animation: bump 0.18s ease-out; }
+@keyframes bump { 50% { transform: scale(1.06); } }
+
+#coins { font-size: 8cqw; letter-spacing: 0.3cqw; }
+
+.coin {
+  display: inline-block;
+  flex: none;
+  width: 8.5cqw;
+  height: 8.5cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6b0 0 12%, #ffd93b 13% 55%, #f0a800 56% 100%);
+  border: 0.6cqw solid #b97600;
+  box-shadow: inset 0 0 0 1cqw #ffe15c, inset 0 0 0 1.4cqw #e39b00;
+}
+
+#settings-btn {
+  position: absolute;
+  right: 4cqw;
+  top: 3.5cqw;
+  width: 11cqw;
+  height: 11cqw;
+  padding: 0;
+  border: none;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#settings-btn svg { width: 100%; height: 100%; filter: drop-shadow(0 0.6cqw 0 rgba(13,59,29,0.6)); }
+
+/* ---------- floating "+12" coin popups ---------- */
+#floaters { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.floater {
+  position: absolute;
+  left: 0; top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+  font-size: 6cqw;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.floater .coin { width: 5.5cqw; height: 5.5cqw; }
+.floater .coin + .coin { margin-left: -3cqw; }
+.floater.pop { animation: pop 0.2s ease-out; }
+@keyframes pop { 50% { font-size: 7cqw; } }
+
+/* ---------- upgrade panel ---------- */
+#panel {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 0 4cqw calc(4cqw + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3.5cqw;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 1.2cqw 1.8cqw 2cqw;
+  background: linear-gradient(var(--card), #145f2e);
+  border: 0.8cqw solid var(--card-dark);
+  border-radius: 4cqw;
+  box-shadow: 0 1.2cqw 0 rgba(10, 50, 25, 0.6);
+}
+
+.card-title {
+  text-align: center;
+  white-space: nowrap;
+  font-size: 4.7cqw;
+  padding: 1cqw 0 1.2cqw;
+  margin: 0 -0.6cqw;
+  background: var(--card-head);
+  border-radius: 2.8cqw 2.8cqw 1cqw 1cqw;
+  letter-spacing: 0.2cqw;
+}
+
+.card-icon { height: 12cqw; display: flex; align-items: center; justify-content: center; }
+.card-icon svg { height: 100%; width: 100%; }
+
+.badge {
+  position: absolute;
+  top: 9.5cqw;
+  right: 2.5cqw;
+  font-size: 3.8cqw;
+  opacity: 0.95;
+}
+
+.buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  height: 11cqw;
+  border: 0.7cqw solid var(--stroke);
+  border-radius: 3cqw;
+  background: linear-gradient(var(--gold-1), var(--gold-2));
+  box-shadow: inset 0 -1.3cqw 0 var(--gold-3), inset 0 0.8cqw 0 rgba(255,255,255,0.45);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.08s;
+}
+.buy .price { font-size: 7cqw; }
+.buy .coin { width: 7.5cqw; height: 7.5cqw; }
+.buy:active:not(:disabled) { transform: translateY(0.6cqw) scale(0.97); }
+.buy:disabled { cursor: default; }
+
+.card.disabled .buy,
+.buy:disabled {
+  background: linear-gradient(#c9ccc9, #a2a8a3);
+  box-shadow: inset 0 -1.3cqw 0 #7f8680;
+}
+.card.disabled .card-icon { filter: grayscale(0.7) brightness(0.85); }
+.card.disabled .card-title { background: #3d7c53; }
+
+/* ---------- settings ---------- */
+#settings {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 30, 15, 0.55);
+}
+#settings.hidden { display: none; }
+.sheet {
+  width: 72cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+  padding: 2cqw 3cqw 4cqw;
+  background: linear-gradient(var(--card), #145f2e);
+  border: 0.8cqw solid var(--card-dark);
+  border-radius: 4cqw;
+}
+.sheet p { margin: 1cqw 0; text-align: center; font-size: 4.4cqw; }
+.buy.secondary { background: linear-gradient(#7fd7ff, #3ca6ef); box-shadow: inset 0 -1.3cqw 0 #1f7fc8; }
+
+/* ---------- portrait lock ---------- */
+#rotate {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #145a2e;
+  font-size: 26px;
+  text-align: center;
+  z-index: 10;
+}
+.rotate-icon { font-size: 64px; animation: tilt 1.6s ease-in-out infinite; }
+@keyframes tilt { 50% { transform: rotate(-90deg); } }
+
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+  #rotate { display: flex; }
 }

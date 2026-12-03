@@ -1,0 +1,113 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Track } from './track.js';
+import { Person } from './person.js';
+import { tween, delay, easeOutBack } from './tween.js';
+import { ROAD_WIDTH, CAPACITY } from './config.js';
+
+const platformGeo = new RoundedBoxGeometry(1.45, 0.2, 2.7, 3, 0.09);
+const platformTopGeo = new RoundedBoxGeometry(1.3, 0.06, 2.55, 2, 0.03);
+const boardGeo = new RoundedBoxGeometry(0.66, 0.56, 0.18, 3, 0.08);
+const mats = {
+  platform: new THREE.MeshStandardMaterial({ color: 0xe2d6c8, roughness: 0.85 }),
+  top: new THREE.MeshStandardMaterial({ color: 0xf1e9df, roughness: 0.85 }),
+  pole: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.5, metalness: 0.3 }),
+  board: new THREE.MeshStandardMaterial({ color: 0x2b8de9, roughness: 0.45 }),
+  plate: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }),
+};
+
+// Where waiting people stand (stop-local; -x faces the road, +z is the bus's forward).
+const SLOTS = [
+  new THREE.Vector3(-0.28, 0.2, -0.05),
+  new THREE.Vector3(0.22, 0.2, -0.05),
+  new THREE.Vector3(-0.28, 0.2, -0.75),
+  new THREE.Vector3(0.22, 0.2, -0.75),
+];
+
+const P = new THREE.Vector3(), T = new THREE.Vector3(), Lf = new THREE.Vector3();
+
+export class BusStop {
+  constructor(track, s) {
+    this.s = s;               // where the bus stops (its center)
+    this.active = false;
+    this.busAt = null;
+    this.waiting = new Array(CAPACITY).fill(null);
+
+    track.sample(s + 0.25, P, T);
+    Track.left(T, Lf);
+    this.group = new THREE.Group();
+    this.group.position.copy(P).addScaledVector(Lf, ROAD_WIDTH / 2 + 1.15);
+    this.group.rotation.y = Math.atan2(T.x, T.z);
+    this.group.visible = false;
+
+    this.inner = new THREE.Group();
+    this.group.add(this.inner);
+
+    const plat = new THREE.Mesh(platformGeo, mats.platform);
+    plat.position.y = 0.1;
+    plat.castShadow = plat.receiveShadow = true;
+    const top = new THREE.Mesh(platformTopGeo, mats.top);
+    top.position.y = 0.19;
+    top.receiveShadow = true;
+    this.inner.add(plat, top);
+
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.55, 10), mats.pole);
+    pole.position.set(0.42, 0.95, 1.05);
+    pole.castShadow = true;
+    this.inner.add(pole);
+
+    // Blue sign, always turned to face the camera like in the reference.
+    const sign = new THREE.Group();
+    sign.position.set(0.42, 1.85, 1.05);
+    sign.rotation.y = -this.group.rotation.y;
+    const board = new THREE.Mesh(boardGeo, mats.board);
+    board.castShadow = true;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.02), mats.plate);
+    plate.position.z = 0.09;
+    const glyph = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.02), mats.board);
+    glyph.position.set(0, 0.01, 0.1);
+    sign.add(board, plate, glyph);
+    this.inner.add(sign);
+  }
+
+  activate(animated) {
+    this.active = true;
+    this.group.visible = true;
+    if (animated) {
+      this.inner.scale.setScalar(0.001);
+      tween(0.5, (k) => this.inner.scale.setScalar(Math.max(0.001, k)), () => this.refill(true), easeOutBack);
+    } else {
+      this.refill(false);
+    }
+  }
+
+  // Top the queue back up to four.
+  refill(animated = true) {
+    let n = 0;
+    this.waiting.forEach((p, i) => {
+      if (p) return;
+      const person = new Person();
+      person.root.position.copy(SLOTS[i]);
+      person.root.rotation.y = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+      this.inner.add(person.root);
+      this.waiting[i] = person;
+      if (animated) {
+        person.root.scale.setScalar(0.001);
+        delay(n++ * 0.12, () => tween(0.35, (k) => person.root.scale.setScalar(Math.max(0.001, k)), null, easeOutBack));
+      }
+    });
+  }
+
+  // Hand over the next waiting person (front row first), moved into world space.
+  take() {
+    for (const i of [0, 1, 2, 3]) {
+      const p = this.waiting[i];
+      if (!p) continue;
+      this.waiting[i] = null;
+      p.root.scale.setScalar(1);
+      this.group.parent.attach(p.root);
+      return p;
+    }
+    return null;
+  }
+}
