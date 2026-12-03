@@ -191,6 +191,8 @@ export class Bus {
     this.smokeT = Math.random();
     this.state = 'driving'; // driving | dwell | spawning
     this.lastServed = null;
+    this.odo = 0;          // total distance driven
+    this.servedOdo = 0;    // odometer when it left lastServed
     this.merging = false;
     this.setTier(tier);
   }

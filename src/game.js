@@ -167,7 +167,9 @@ export class Game {
     for (const stop of this.stops) {
       if (!stop.active) continue;
       const d = this.track.dist(bus.s, stop.s);
-      if (stop === bus.lastServed && d > L * 0.5) continue; // just left it
+      // Never pull back into the stop we just left: it only counts again once
+      // the bus has driven at least half a lap away from it.
+      if (stop === bus.lastServed && bus.odo - bus.servedOdo < L * 0.5) continue;
       if (d + 0.05 < brakeDist) continue;                    // too late to stop
       if (d < bd) { bd = d; best = stop; }
     }
@@ -208,6 +210,7 @@ export class Game {
           this.serve(bus, stop);
         } else {
           bus.s = this.track.wrap(bus.s + ds);
+          bus.odo += ds;
           if (ds < bus.v * dt) bus.v = ds / dt;
         }
       } else {
@@ -225,8 +228,9 @@ export class Game {
     bus.state = 'dwell';
     stop.busAt = bus;
 
-    // A random number of riders get off at the back door and pay.
-    const occupied = bus.seats.map((p, i) => (p ? i : -1)).filter((i) => i >= 0);
+    // A random number of riders get off at the back door and pay —
+    // never at the stop where they got on.
+    const occupied = bus.seats.map((p, i) => (p && p.boardedAt !== stop ? i : -1)).filter((i) => i >= 0);
     occupied.sort(() => Math.random() - 0.5);
     const leaving = occupied.length ? occupied.slice(0, 1 + Math.floor(Math.random() * occupied.length)) : [];
     let popup = null;
@@ -252,6 +256,7 @@ export class Game {
     const depart = () => delay(0.15, () => {
       bus.state = 'driving';
       bus.lastServed = stop;
+      bus.servedOdo = bus.odo;
       stop.busAt = null;
       delay(0.6, () => stop.refill(true));
     });
@@ -264,6 +269,7 @@ export class Game {
         return;
       }
       bus.seats[seat] = person;
+      person.boardedAt = stop;
       pending++;
       const door = bus.root.localToWorld(FRONT_DOOR.clone()).setY(0);
       person.walkTo(door, 3, () => {
