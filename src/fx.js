@@ -2,8 +2,26 @@ import * as THREE from 'three';
 import { tween, linear, easeOut } from './tween.js';
 
 let scene = null;
+const live = new Set(); // effect meshes still on screen
+
 export function initFx(s) {
   scene = s;
+}
+
+function add(mesh) {
+  scene.add(mesh);
+  live.add(mesh);
+}
+
+function remove(mesh) {
+  mesh.removeFromParent();
+  mesh.material.dispose();
+  live.delete(mesh);
+}
+
+// Remove every effect immediately (used when switching routes).
+export function clearFx() {
+  for (const m of [...live]) remove(m);
 }
 
 const puffGeo = new THREE.SphereGeometry(0.12, 10, 8);
@@ -14,15 +32,12 @@ export function puff(pos, { color = 0xc4c4c4, size = 1, rise = 0.9, life = 0.9 }
   const mesh = new THREE.Mesh(puffGeo, m);
   const start = pos.clone();
   const drift = new THREE.Vector3((Math.random() - 0.5) * 0.4, rise * (0.8 + Math.random() * 0.4), (Math.random() - 0.5) * 0.4);
-  scene.add(mesh);
+  add(mesh);
   tween(life, (k) => {
     mesh.scale.setScalar(size * (0.6 + k * 2.4));
     mesh.position.copy(start).addScaledVector(drift, k);
     m.opacity = 0.75 * (1 - k);
-  }, () => {
-    mesh.removeFromParent();
-    m.dispose();
-  }, easeOut);
+  }, () => remove(mesh), easeOut);
 }
 
 export function dustRing(pos, count = 9) {
@@ -49,16 +64,13 @@ export function burst(pos, colors = [0xffd23f, 0xffffff], count = 22) {
     const sp = 2 + Math.random() * 3;
     const vel = new THREE.Vector3(Math.cos(a) * sp, 4 + Math.random() * 4, Math.sin(a) * sp);
     const start = pos.clone();
-    scene.add(mesh);
+    add(mesh);
     tween(0.9 + Math.random() * 0.3, (k) => {
       const t = k * 0.9;
       mesh.position.set(start.x + vel.x * t, start.y + vel.y * t - 9 * t * t, start.z + vel.z * t);
       mesh.rotation.set(k * 8, k * 6, 0);
       mesh.scale.setScalar(1 - k * 0.8);
       m.opacity = 1 - Math.max(0, k - 0.6) / 0.4;
-    }, () => {
-      mesh.removeFromParent();
-      m.dispose();
-    }, linear);
+    }, () => remove(mesh), linear);
   }
 }

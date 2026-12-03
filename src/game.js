@@ -1,15 +1,13 @@
 import * as THREE from 'three';
-import { Track, px } from './track.js';
+import { Track } from './track.js';
+import { LEVELS } from './levels.js';
 import { buildScenery } from './scenery.js';
 import { Bus, SEATS, FRONT_DOOR, BACK_DOOR } from './bus.js';
 import { BusStop } from './stop.js';
 import { people } from './person.js';
-import { tween, delay, lerpAngle, easeInOut, easeOutBounce } from './tween.js';
-import { burst, dustRing } from './fx.js';
-import { TIERS, MAX_TIER, MERGE_COUNT, START_BUSES, START_STOPS, BUS } from './config.js';
-
-// Bus-stop slots, in unlock order (image pixels of the road beside each stop).
-const STOP_SLOTS = [[172, 720], [808, 760], [440, 1106], [330, 487], [640, 611]];
+import { tween, delay, clearTweens, lerpAngle, easeInOut, easeOutBounce } from './tween.js';
+import { burst, dustRing, clearFx } from './fx.js';
+import { ECONOMY, price, MAX_TIER, MERGE_COUNT, START_BUSES, MAX_BUSES, BUS } from './config.js';
 
 const MERGE_COLORS = [
   [0xd8a446, 0xffffff],
@@ -26,27 +24,68 @@ export class Game {
     this.ui = ui;
     this.money = 0;
     this.buses = [];
+    this.stops = [];
     this.pendingMerge = false;
+    this.mergesInFlight = 0;
+    this.switching = false;
+    this.bought = { bus: 0, merge: 0 }; // lifetime purchases (drive prices)
+    this.onLevelChanged = null;
 
-    this.track = new Track();
-    scene.add(this.track.group);
-    buildScenery(scene);
-
-    this.stops = STOP_SLOTS.map(([x, y]) => new BusStop(this.track, this.track.closestS(px(x, y))));
-    this.stops.forEach((s) => scene.add(s.group));
-    this.stops.slice(0, START_STOPS).forEach((s) => s.activate(false));
-
-    this.maxBuses = Math.min(12, Math.floor(this.track.length / (BUS.length + BUS.gap + 1.8)));
+    this.loadLevel(0);
     for (let i = 0; i < START_BUSES; i++) {
       this.spawnBus(0, (i / START_BUSES) * this.track.length + 4, false);
     }
+  }
 
-    // Everything the camera must keep in frame (track plus every stop slot).
+  // ---------------------------------------------------------------- routes
+
+  // Build a route. Buses carry over (like circuits in GMI); stops reset to the
+  // route's starting set.
+  loadLevel(index) {
+    clearTweens();
+    clearFx();
+    this.pendingMerge = false;
+    this.mergesInFlight = 0;
+
+    // Drop anyone mid-walk; seated riders stay on their bus.
+    for (const p of [...people]) if (!p.seated) p.dispose();
+    for (const b of this.buses) {
+      b.seats = b.seats.map((p) => (p && p.seated ? p : null));
+      Object.assign(b, { state: 'driving', yOffset: 0, v: 0, merging: false, lastServed: null, odo: 0, servedOdo: 0 });
+      b.root.scale.setScalar(1);
+    }
+    if (this.track) this.track.dispose();
+    if (this.scenery) this.scenery.removeFromParent();
+    this.stops.forEach((s) => s.dispose());
+
+    this.levelIndex = index;
+    this.level = LEVELS[index];
+    this.track = new Track(this.level);
+    this.scene.add(this.track.group);
+    this.scenery = buildScenery(this.level, this.track.px);
+    this.scene.add(this.scenery);
+
+    this.stops = this.level.stopSlots.map(([x, y]) => new BusStop(this.track, this.track.closestS(this.track.px(x, y))));
+    this.stops.forEach((s) => this.scene.add(s.group));
+    this.stops.slice(0, this.level.startStops).forEach((s) => s.activate(false));
+    this.stopsBought = 0;
+
+    const L = this.track.length;
+    this.maxBuses = Math.min(MAX_BUSES, Math.floor(L / (BUS.length + BUS.gap + 1.8)));
+    this.buses.forEach((b, i) => {
+      b.s = this.track.wrap((i / this.buses.length) * L + 4);
+      b.updatePose(this.track);
+    });
+
+    // Everything the camera must keep in frame (route plus every stop slot).
     this.fitBox = new THREE.Box3();
     for (const p of this.track.pts) this.fitBox.expandByPoint(p);
     for (const s of this.stops) this.fitBox.expandByPoint(s.group.position);
     this.fitBox.expandByVector(new THREE.Vector3(0.9, 0, 0.9));
+    this.fitBox.min.y = 0;
     this.fitBox.max.y = 1.5;
+
+    this.onLevelChanged && this.onLevelChanged();
   }
 
   // ---------------------------------------------------------------- economy
@@ -54,6 +93,27 @@ export class Game {
   addMoney(n) {
     this.money += n;
     this.ui.bumpCoins();
+  }
+
+  spend(cost) {
+    if (this.money < cost) return false;
+    this.money -= cost;
+    return true;
+  }
+
+  // State of each upgrade for the UI: is it possible, what it costs, can we pay.
+  offers() {
+    const routeCost = ECONOMY.routeUpgrade[this.levelIndex];
+    const merge = { available: this.mergeTier() >= 0 && !this.pendingMerge, cost: price(ECONOMY.merge, this.bought.merge) };
+    const bus = { available: this.buses.length < this.maxBuses, cost: price(ECONOMY.addBus, this.bought.bus) };
+    const stop = { available: this.stops.some((s) => !s.active), cost: price(this.level.stopPrice, this.stopsBought) };
+    const route = {
+      available: routeCost !== undefined && !this.pendingMerge && this.mergesInFlight === 0 && !this.switching,
+      maxed: routeCost === undefined,
+      cost: routeCost ?? 0,
+    };
+    for (const o of [merge, bus, stop, route]) o.affordable = o.available && this.money >= o.cost;
+    return { merge, bus, stop, route };
   }
 
   // ---------------------------------------------------------------- upgrades
@@ -65,24 +125,17 @@ export class Game {
     return -1;
   }
 
-  canMerge() {
-    return !this.pendingMerge && this.mergeTier() >= 0;
-  }
-
-  canAddBus() {
-    return this.buses.length < this.maxBuses;
-  }
-
-  canAddStop() {
-    return this.stops.some((s) => !s.active);
-  }
-
   merge() {
-    if (this.canMerge()) this.pendingMerge = true;
+    const o = this.offers().merge;
+    if (!o.affordable || this.switching) return;
+    this.spend(o.cost);
+    this.bought.merge++;
+    this.pendingMerge = true;
   }
 
   addBus() {
-    if (!this.canAddBus()) return;
+    const o = this.offers().bus;
+    if (!o.affordable || this.switching) return;
     const L = this.track.length;
     let s = 0;
     if (this.buses.length) {
@@ -99,12 +152,31 @@ export class Game {
       });
       if (bestGap < 2 * (BUS.length + BUS.gap)) return;
     }
+    // Never drop it on the bridge.
+    _p.set(0, 0, 0);
+    for (let tries = 0; tries < 20 && this.track.sample(s, _p).y > 0.01; tries++) s += 1;
+    this.spend(o.cost);
+    this.bought.bus++;
     this.spawnBus(0, this.track.wrap(s), true);
   }
 
   addStop() {
-    const stop = this.stops.find((s) => !s.active);
-    if (stop) stop.activate(true);
+    const o = this.offers().stop;
+    if (!o.affordable || this.switching) return;
+    this.spend(o.cost);
+    this.stopsBought++;
+    this.stops.find((s) => !s.active).activate(true);
+  }
+
+  upgradeRoute() {
+    const o = this.offers().route;
+    if (!o.affordable) return;
+    this.spend(o.cost);
+    this.switching = true;
+    this.ui.transition(LEVELS[this.levelIndex + 1].name, () => {
+      this.loadLevel(this.levelIndex + 1);
+      this.switching = false;
+    });
   }
 
   spawnBus(tier, s, animated) {
@@ -138,6 +210,7 @@ export class Game {
     if (victims.length < MERGE_COUNT - 1) return;
 
     this.pendingMerge = false;
+    this.mergesInFlight++;
     target.merging = true;
     for (const v of victims) {
       this.buses.splice(this.buses.indexOf(v), 1);
@@ -153,7 +226,8 @@ export class Game {
     delay(0.6, () => {
       target.setTier(t + 1);
       target.merging = false;
-      burst(target.root.position.clone().setY(1.2), MERGE_COLORS[t + 1]);
+      this.mergesInFlight--;
+      burst(target.root.position.clone().setY(target.root.position.y + 1.2), MERGE_COLORS[t + 1]);
       tween(0.5, (k) => target.root.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.35 * (1 - k * 0.5)), () => target.root.scale.setScalar(1));
     });
   }
@@ -170,7 +244,7 @@ export class Game {
       // Never pull back into the stop we just left: it only counts again once
       // the bus has driven at least half a lap away from it.
       if (stop === bus.lastServed && bus.odo - bus.servedOdo < L * 0.5) continue;
-      if (d + 0.05 < brakeDist) continue;                    // too late to stop
+      if (d + 0.05 < brakeDist) continue; // too late to stop
       if (d < bd) { bd = d; best = stop; }
     }
     return best;
@@ -234,11 +308,11 @@ export class Game {
     occupied.sort(() => Math.random() - 0.5);
     const leaving = occupied.length ? occupied.slice(0, 1 + Math.floor(Math.random() * occupied.length)) : [];
     let popup = null;
-    leaving.forEach((seat, j) => delay(0.15 + j * 0.24, () => {
+    leaving.forEach((seat, j) => delay(0.15 + j * 0.22, () => {
       const p = bus.seats[seat];
       if (!p) return;
       bus.seats[seat] = null;
-      const fare = TIERS[bus.tier].fare;
+      const fare = ECONOMY.fares[bus.tier];
       this.exitPerson(bus, p);
       this.addMoney(fare);
       const at = bus.root.localToWorld(BACK_DOOR.clone()).setY(1.6);
@@ -246,7 +320,7 @@ export class Game {
       else popup = this.ui.floater(at, fare);
     }));
 
-    const boardStart = 0.15 + leaving.length * 0.24 + (leaving.length ? 0.2 : 0);
+    const boardStart = 0.15 + leaving.length * 0.22 + (leaving.length ? 0.2 : 0);
     delay(boardStart, () => this.boardLoop(bus, stop));
   }
 
@@ -291,7 +365,7 @@ export class Game {
           if (finished && pending === 0) depart();
         });
       });
-      delay(0.28, next);
+      delay(0.24, next);
     };
     next();
   }

@@ -27,7 +27,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.02;
-Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 70 });
 scene.add(sun);
 
 initFx(scene);
@@ -79,16 +79,20 @@ function fitCamera() {
   camera.setViewOffset(w, h, 0, contentY - (top + regionH / 2), w, h);
   camera.updateProjectionMatrix();
 }
+game.onLevelChanged = fitCamera; // new route, new zoom
 new ResizeObserver(fitCamera).observe(app);
 document.fonts?.ready.then(fitCamera);
 fitCamera();
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 1 / 20);
-  updateTweens(dt);
-  game.update(dt);
-  ui.update(dt, camera, app.clientWidth, app.clientHeight);
+  const frame = Math.min(clock.getDelta(), 1 / 20);
+  const dt = ui.paused ? 0 : frame;
+  if (dt > 0) {
+    updateTweens(dt);
+    game.update(dt);
+  }
+  ui.update(dt, camera, app.clientWidth, app.clientHeight, frame);
   renderer.render(scene, camera);
 });
 
@@ -96,3 +100,8 @@ renderer.setAnimationLoop(() => {
 window.game = game;
 window.camera = camera;
 window.fitCamera = fitCamera;
+// Fast-forward the simulation (used for economy balancing).
+window.tick = (dt) => {
+  updateTweens(dt);
+  game.update(dt);
+};

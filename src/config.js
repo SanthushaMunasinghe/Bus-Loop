@@ -1,18 +1,19 @@
-// Game tuning. Economy is intentionally unbalanced for now — just get the loop working.
+// Game tuning.
 
-// Bus tiers, from merge level 1 (old) to 4 (luxury). Fare is paid per passenger.
+// Bus tiers, from merge level 1 (old) to 4 (luxury).
 export const TIERS = [
-  { name: 'Old', fare: 2 },
-  { name: 'Green', fare: 6 },
-  { name: 'Red', fare: 18 },
-  { name: 'Blue', fare: 50 },
+  { name: 'Old' },
+  { name: 'Green' },
+  { name: 'Red' },
+  { name: 'Blue' },
 ];
 export const MAX_TIER = TIERS.length - 1;
 
-export const CAPACITY = 4;      // seats per bus (all tiers)
+export const CAPACITY = 6;      // seats per bus (all tiers)
+export const WAITING = 6;       // people waiting at each stop
 export const MERGE_COUNT = 3;   // same-tier buses needed for one merge
 export const START_BUSES = 2;
-export const START_STOPS = 2;
+export const MAX_BUSES = 20;
 
 export const ROAD_WIDTH = 2.1;
 
@@ -25,9 +26,19 @@ export const BUS = {
   gap: 0.6,        // bumper-to-bumper gap when queued
 };
 
-// Upgrade prices. Everything is free while prototyping.
-export const PRICES = {
-  merge: 0,
-  addBus: 0,
-  addStop: 0,
+// Economy. Balanced by fast-forwarding the real game with a bot player that
+// adds stops first, fills the road with buses, then merges: it can afford the
+// route upgrade at ~17 minutes (deciding every 4s), so a casual player lands
+// around 20. Riders per minute are capped by stops (~40/stop), so stops set
+// the volume and merges set the fare.
+export const ECONOMY = {
+  fares: [2, 7, 25, 90],                  // coins per passenger, by bus tier
+  addBus: { base: 10, growth: 1.12 },     // nth bus bought costs base * growth^n
+  merge: { base: 20, growth: 1.2 },
+  routeUpgrade: [12000],                  // cost to move from route i to i+1
+  // Stop prices live on each route (levels.js) and restart on a new route.
 };
+
+export function price({ base, growth }, n) {
+  return Math.round(base * Math.pow(growth, n));
+}

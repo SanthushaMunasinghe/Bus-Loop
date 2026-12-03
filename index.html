@@ -25,8 +25,11 @@
     <canvas id="scene"></canvas>
 
     <div id="hud">
+      <button id="pause-btn" class="round-btn" aria-label="Pause">
+        <svg viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.6" height="16" rx="1.6" fill="#fff" stroke="#0d3b1d" stroke-width="1.6"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.6" fill="#fff" stroke="#0d3b1d" stroke-width="1.6"/></svg>
+      </button>
       <div id="coin-pill"><i class="coin"></i><span id="coins">0</span></div>
-      <button id="settings-btn" aria-label="Settings">
+      <button id="settings-btn" class="round-btn" aria-label="Settings">
         <svg viewBox="0 0 24 24"><path fill="#fff" stroke="#0d3b1d" stroke-width="1.4" stroke-linejoin="round" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.8c.1.6.1 1.2 0 1.8l2 1.8-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.8c-.1-.6-.1-1.2 0-1.8l-2-1.8 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5) scale(1 .92)"/></svg>
       </button>
     </div>
@@ -45,7 +48,7 @@
             <path d="M138 6l5-5M141 13l7-2M134 2l1-6" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/>
           </svg>
         </div>
-        <button class="buy" id="btn-merge"><i class="coin"></i><span class="price">FREE</span></button>
+        <button class="buy" id="btn-merge"><i class="coin"></i><span class="price">0</span></button>
       </div>
 
       <div class="card" id="card-bus">
@@ -58,7 +61,7 @@
             <path d="M104 26h22M115 15v22" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
           </svg>
         </div>
-        <button class="buy" id="btn-bus"><i class="coin"></i><span class="price">FREE</span></button>
+        <button class="buy" id="btn-bus"><i class="coin"></i><span class="price">0</span></button>
       </div>
 
       <div class="card" id="card-stop">
@@ -74,10 +77,10 @@
             <path d="M94 26h22M105 15v22" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
           </svg>
         </div>
-        <button class="buy" id="btn-stop"><i class="coin"></i><span class="price">FREE</span></button>
+        <button class="buy" id="btn-stop"><i class="coin"></i><span class="price">0</span></button>
       </div>
 
-      <div class="card disabled" id="card-route">
+      <div class="card" id="card-route">
         <div class="card-title">UPGRADE ROUTE</div>
         <div class="card-icon">
           <svg viewBox="0 0 150 52">
@@ -86,18 +89,27 @@
             <path d="M104 44V22h-8l14-16 14 16h-8v22z" fill="#45d34a" stroke="#0d3b1d" stroke-width="3" stroke-linejoin="round"/>
           </svg>
         </div>
-        <button class="buy" id="btn-route" disabled><span class="price">SOON</span></button>
+        <button class="buy" id="btn-route"><i class="coin"></i><span class="price">0</span></button>
       </div>
     </div>
 
     <div id="settings" class="hidden">
       <div class="sheet">
         <div class="card-title">SETTINGS</div>
-        <p>Prototype build. Upgrades are free.</p>
+        <p>Prototype build.</p>
         <button class="buy" id="btn-restart"><span class="price">RESTART</span></button>
         <button class="buy secondary" id="btn-close"><span class="price">CLOSE</span></button>
       </div>
     </div>
+
+    <div id="paused" class="hidden">
+      <div class="sheet">
+        <div class="card-title">PAUSED</div>
+        <button class="buy" id="btn-resume"><span class="price">RESUME</span></button>
+      </div>
+    </div>
+
+    <div id="transition"><div id="transition-text">ROUTE 2</div></div>
 
     <div id="rotate">
       <div class="rotate-icon">📱</div>

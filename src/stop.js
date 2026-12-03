@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { Track } from './track.js';
 import { Person } from './person.js';
 import { tween, delay, easeOutBack } from './tween.js';
-import { ROAD_WIDTH, CAPACITY } from './config.js';
+import { ROAD_WIDTH, WAITING } from './config.js';
 
 const platformGeo = new RoundedBoxGeometry(1.45, 0.2, 2.7, 3, 0.09);
 const platformTopGeo = new RoundedBoxGeometry(1.3, 0.06, 2.55, 2, 0.03);
@@ -16,13 +16,12 @@ const mats = {
   plate: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }),
 };
 
-// Where waiting people stand (stop-local; -x faces the road, +z is the bus's forward).
-const SLOTS = [
-  new THREE.Vector3(-0.28, 0.2, -0.05),
-  new THREE.Vector3(0.22, 0.2, -0.05),
-  new THREE.Vector3(-0.28, 0.2, -0.75),
-  new THREE.Vector3(0.22, 0.2, -0.75),
-];
+// Where waiting people stand (stop-local; -x faces the road, +z is the bus's
+// forward). Front rows first: they board first.
+const SLOTS = [0.4, -0.25, -0.9].flatMap((z) => [
+  new THREE.Vector3(-0.28, 0.2, z),
+  new THREE.Vector3(0.22, 0.2, z),
+]);
 
 const P = new THREE.Vector3(), T = new THREE.Vector3(), Lf = new THREE.Vector3();
 
@@ -31,7 +30,7 @@ export class BusStop {
     this.s = s;               // where the bus stops (its center)
     this.active = false;
     this.busAt = null;
-    this.waiting = new Array(CAPACITY).fill(null);
+    this.waiting = new Array(WAITING).fill(null);
 
     track.sample(s + 0.25, P, T);
     Track.left(T, Lf);
@@ -100,7 +99,7 @@ export class BusStop {
 
   // Hand over the next waiting person (front row first), moved into world space.
   take() {
-    for (const i of [0, 1, 2, 3]) {
+    for (let i = 0; i < this.waiting.length; i++) {
       const p = this.waiting[i];
       if (!p) continue;
       this.waiting[i] = null;
@@ -109,5 +108,11 @@ export class BusStop {
       return p;
     }
     return null;
+  }
+
+  dispose() {
+    for (const p of this.waiting) if (p) p.dispose();
+    this.waiting.fill(null);
+    this.group.removeFromParent();
   }
 }

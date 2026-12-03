@@ -22,16 +22,26 @@ export class UI {
     this.floaters = [];
     this.shownCoins = 0;
     this.lastText = '';
+    this.paused = false;
 
-    this.cards = {
-      merge: { card: $('card-merge'), btn: $('btn-merge') },
-      bus: { card: $('card-bus'), btn: $('btn-bus'), badge: $('badge-bus') },
-      stop: { card: $('card-stop'), btn: $('btn-stop'), badge: $('badge-stop') },
-    };
+    const card = (name, badge) => ({
+      card: $(`card-${name}`),
+      btn: $(`btn-${name}`),
+      price: $(`btn-${name}`).querySelector('.price'),
+      coin: $(`btn-${name}`).querySelector('.coin'),
+      badge: badge ? $(`badge-${name}`) : null,
+      state: '',
+    });
+    this.cards = { merge: card('merge'), bus: card('bus', true), stop: card('stop', true), route: card('route') };
 
-    $('settings-btn').addEventListener('click', () => $('settings').classList.remove('hidden'));
-    $('btn-close').addEventListener('click', () => $('settings').classList.add('hidden'));
+    $('settings-btn').addEventListener('click', () => this.setPaused(true, 'settings'));
+    $('btn-close').addEventListener('click', () => this.setPaused(false));
     $('btn-restart').addEventListener('click', () => location.reload());
+    $('pause-btn').addEventListener('click', () => this.setPaused(true, 'paused'));
+    $('btn-resume').addEventListener('click', () => this.setPaused(false));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && !this.paused) this.setPaused(true, 'paused');
+    });
   }
 
   bind(game) {
@@ -39,6 +49,13 @@ export class UI {
     this.cards.merge.btn.addEventListener('click', () => game.merge());
     this.cards.bus.btn.addEventListener('click', () => game.addBus());
     this.cards.stop.btn.addEventListener('click', () => game.addStop());
+    this.cards.route.btn.addEventListener('click', () => game.upgradeRoute());
+  }
+
+  setPaused(on, panel) {
+    this.paused = on;
+    $('paused').classList.toggle('hidden', !(on && panel === 'paused'));
+    $('settings').classList.toggle('hidden', !(on && panel === 'settings'));
   }
 
   // Pixel bounds of the play area between the HUD and the upgrade panel.
@@ -47,6 +64,18 @@ export class UI {
     const top = $('coin-pill').getBoundingClientRect().bottom - app.top + 8;
     const bottom = $('panel').getBoundingClientRect().top - app.top - 4;
     return { top, bottom };
+  }
+
+  // Fade to the route title, swap routes under cover, fade back in.
+  transition(title, swap) {
+    const el = $('transition');
+    $('transition-text').textContent = title;
+    el.classList.add('show');
+    setTimeout(() => {
+      swap();
+      this.clearFloaters();
+      setTimeout(() => el.classList.remove('show'), 700);
+    }, 500);
   }
 
   bumpCoins() {
@@ -78,27 +107,42 @@ export class UI {
     return f;
   }
 
-  setCard(c, enabled, badge) {
-    if (c.btn.disabled === enabled) {
-      c.btn.disabled = !enabled;
-      c.card.classList.toggle('disabled', !enabled);
-    }
-    if (c.badge && badge !== undefined && c.badge.textContent !== badge) c.badge.textContent = badge;
+  clearFloaters() {
+    for (const f of this.floaters) f.el.remove();
+    this.floaters.length = 0;
   }
 
-  update(dt, camera, width, height) {
+  // offer = { available, affordable, cost, maxed? }
+  setCard(c, offer, badge) {
+    const label = offer.maxed ? 'MAX' : formatCoins(offer.cost);
+    const state = `${offer.available}|${offer.affordable}|${label}`;
+    if (state !== c.state) {
+      c.state = state;
+      c.btn.disabled = !offer.affordable;
+      c.card.classList.toggle('disabled', !offer.available);
+      c.card.classList.toggle('poor', offer.available && !offer.affordable);
+      c.price.textContent = label;
+      if (c.coin) c.coin.style.display = offer.maxed ? 'none' : '';
+    }
+    if (c.badge && c.badge.textContent !== badge) c.badge.textContent = badge;
+  }
+
+  // dt is game time (0 while paused); frame is real time.
+  update(dt, camera, width, height, frame = dt) {
     const g = this.game;
 
     // Coin counter rolls toward the real value.
-    this.shownCoins += (g.money - this.shownCoins) * Math.min(1, dt * 12);
+    this.shownCoins += (g.money - this.shownCoins) * Math.min(1, frame * 12);
     if (Math.abs(g.money - this.shownCoins) < 0.5) this.shownCoins = g.money;
     const text = formatCoins(this.shownCoins);
     if (text !== this.lastText) this.coinsEl.textContent = this.lastText = text;
 
+    const o = g.offers();
     const activeStops = g.stops.filter((s) => s.active).length;
-    this.setCard(this.cards.merge, g.canMerge());
-    this.setCard(this.cards.bus, g.canAddBus(), `${g.buses.length}/${g.maxBuses}`);
-    this.setCard(this.cards.stop, g.canAddStop(), `${activeStops}/${g.stops.length}`);
+    this.setCard(this.cards.merge, o.merge);
+    this.setCard(this.cards.bus, o.bus, `${g.buses.length}/${g.maxBuses}`);
+    this.setCard(this.cards.stop, o.stop, `${activeStops}/${g.stops.length}`);
+    this.setCard(this.cards.route, o.route);
 
     // Coin popups follow their spot in the world and drift up.
     for (let i = this.floaters.length - 1; i >= 0; i--) {

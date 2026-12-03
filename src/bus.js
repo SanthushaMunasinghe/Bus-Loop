@@ -7,12 +7,11 @@ const L = BUS.length;
 const W = BUS.width;
 
 // Bus-local space: +z forward, +x is the left side (kerb / bus-stop side).
-export const SEATS = [
-  new THREE.Vector3(-0.32, 0.11, 0.6),
-  new THREE.Vector3(0.32, 0.11, 0.6),
-  new THREE.Vector3(-0.32, 0.11, -0.45),
-  new THREE.Vector3(0.32, 0.11, -0.45),
-];
+// Three rows of two seats.
+export const SEATS = [0.95, 0.25, -0.45].flatMap((z) => [
+  new THREE.Vector3(-0.32, 0.11, z),
+  new THREE.Vector3(0.32, 0.11, z),
+]);
 export const FRONT_DOOR = new THREE.Vector3(W / 2 + 0.35, 0, 1.0); // get in
 export const BACK_DOOR = new THREE.Vector3(W / 2 + 0.35, 0, -1.05); // get out
 const EXHAUST = new THREE.Vector3(-0.45, 0.22, -L / 2 - 0.15);
@@ -213,8 +212,9 @@ export class Bus {
     track.sample(this.s, P, T);
     track.sample(this.s + 0.9, F);
     track.sample(this.s - 0.9, R);
-    this.root.position.set(P.x, this.yOffset, P.z);
-    this.root.rotation.y = Math.atan2(F.x - R.x, F.z - R.z);
+    this.root.position.set(P.x, P.y + this.yOffset, P.z);
+    const dh = Math.hypot(F.x - R.x, F.z - R.z);
+    this.root.rotation.set(-Math.atan2(F.y - R.y, dh), Math.atan2(F.x - R.x, F.z - R.z), 0, 'YXZ');
   }
 
   updateVisual(dt) {
@@ -227,7 +227,7 @@ export class Bus {
     this.lean += this.leanV * dt;
     this.pivot.rotation.x = this.lean * 0.12;
     this.seats.forEach((p, i) => {
-      if (p && p.seated) p.root.rotation.x = this.lean * (0.85 + 0.1 * i);
+      if (p && p.seated) p.root.rotation.x = this.lean * (0.85 + 0.06 * i);
     });
 
     this.wheelAngle += (this.v * dt) / 0.28;

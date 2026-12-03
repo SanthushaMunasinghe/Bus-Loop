@@ -44,6 +44,12 @@ export function updateTweens(dt) {
   }
 }
 
+// Drop every running tween and timer (used when switching routes).
+export function clearTweens() {
+  for (const tw of active) tw.dead = true;
+  active.length = 0;
+}
+
 export function lerpAngle(a, b, t) {
   let d = (b - a) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;
