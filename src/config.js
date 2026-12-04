@@ -18,7 +18,7 @@ export const MAX_BUSES = 20;
 export const ROAD_WIDTH = 2.1;
 
 export const BUS = {
-  length: 3.3,
+  length: 2.4,   // just long enough for three rows of riders
   width: 1.5,
   maxSpeed: 6.5,   // units / second
   accel: 5.5,

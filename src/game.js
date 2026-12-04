@@ -91,7 +91,7 @@ export class Game {
     this.stopsBought = 0;
 
     const L = this.track.length;
-    this.maxBuses = Math.min(MAX_BUSES, Math.floor(L / (BUS.length + BUS.gap + 1.8)));
+    this.maxBuses = Math.min(MAX_BUSES, Math.floor(L / (BUS.length + BUS.gap + 2.7)));
     this.buses.forEach((b, i) => {
       b.s = this.track.wrap((i / this.buses.length) * L + 4);
       b.updatePose(this.track);
@@ -101,7 +101,7 @@ export class Game {
     this.fitBox = new THREE.Box3();
     for (const p of this.track.pts) this.fitBox.expandByPoint(p);
     for (const s of this.stops) this.fitBox.expandByPoint(s.group.position);
-    this.fitBox.expandByVector(new THREE.Vector3(0.9, 0, 0.9));
+    this.fitBox.expandByVector(new THREE.Vector3(0.75, 0, 0.75));
     this.fitBox.min.y = 0;
     this.fitBox.max.y = 1.5;
 

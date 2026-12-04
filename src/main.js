@@ -71,7 +71,7 @@ function fitCamera() {
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
     const m = measure(mid);
-    const fits = m.xMax <= 0.97 && ((m.yMax - m.yMin) / 2) * h <= regionH;
+    const fits = m.xMax <= 0.99 && ((m.yMax - m.yMin) / 2) * h <= regionH;
     if (fits) hi = mid; else lo = mid;
   }
   const m = measure(hi);
