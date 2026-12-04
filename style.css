@@ -124,7 +124,7 @@ html, body {
 .floater .coin { width: 3cqw; height: 3cqw; border-width: 0.35cqw; box-shadow: inset 0 0 0 0.5cqw #ffe15c, inset 0 0 0 0.7cqw #e39b00; }
 .floater .coin + .coin { margin-left: -1.6cqw; }
 .floater.pop { animation: pop 0.2s ease-out; }
-@keyframes pop { 50% { font-size: 3.8cqw; } }
+@keyframes pop { 50% { font-size: 4.5cqw; } }
 
 /* ---------- upgrade panel ---------- */
 #panel {
@@ -277,7 +277,9 @@ html, body {
 
 /* Merge card: a short note under the icon. */
 .card-icon.with-note { flex-direction: column; gap: 0.2cqw; }
-.card-icon.with-note svg { height: 5.6cqw; }
+.card-icon.with-note { height: 9.6cqw; margin: 0.2cqw 0; }
+.card-icon.with-note svg { height: 6.6cqw; flex: none; }
+.card-icon.with-note .note svg { height: 3.2cqw; width: 3.2cqw; }
 .note {
   font-size: 2.7cqw;
   line-height: 1;
@@ -286,4 +288,22 @@ html, body {
   white-space: nowrap;
   text-shadow: 0 0.25cqw 0 var(--stroke), 0.2cqw 0 0 var(--stroke), -0.2cqw 0 0 var(--stroke), 0 -0.2cqw 0 var(--stroke);
 }
-.note b { color: #6cf05a; font-weight: normal; }
+.note { display: flex; align-items: center; gap: 0.6cqw; }
+.note .up { width: 3.2cqw; height: 3.2cqw; }
+/* The merge icon always stays in full colour. */
+.card.disabled#card-merge .card-icon { filter: none; }
+
+/* Coins that pop out of a bus and fly to the counter. */
+.flycoin {
+  position: absolute;
+  left: 0; top: 0;
+  width: 4.4cqw; height: 4.4cqw;
+  border-width: 0.45cqw;
+  box-shadow: inset 0 0 0 0.7cqw #ffe15c, inset 0 0 0 1cqw #e39b00, 0 0.4cqw 0 rgba(13,59,29,0.35);
+  will-change: transform;
+}
+/* The single fare total over a bus reads a touch larger. */
+.floater { font-size: 3.8cqw; }
+
+/* Keep every buy button on the card's bottom edge. */
+.card .buy { margin-top: auto; }

@@ -18,7 +18,10 @@ const MERGE_COLORS = [
 
 const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _l = new THREE.Vector3();
 
-const POPUP_AT = new THREE.Vector3(-1.55, 0.9, -0.2); // bus-local, right side
+// Fare feedback sits on the empty road just ahead of the bus: riders get off
+// to the side and queued buses wait behind, so nothing covers them. The total
+// floats there and coins pop out of it, then fly to the coin counter.
+const FARE_AT = new THREE.Vector3(0, 1.1, BUS.length / 2 + 1.2); // bus-local
 
 export class Game {
   constructor(scene, ui) {
@@ -331,6 +334,7 @@ export class Game {
     // Everyone aboard rides one stop: they all get off at the back door and
     // pay (riders who just got on here stay put).
     const leaving = bus.seats.map((p, i) => (p && p.boardedAt !== stop ? i : -1)).filter((i) => i >= 0);
+    let total = null;
     leaving.forEach((seat, j) => delay(0.15 + j * 0.22, () => {
       const p = bus.seats[seat];
       if (!p) return;
@@ -338,10 +342,11 @@ export class Game {
       const fare = ECONOMY.fares[bus.tier];
       this.exitPerson(bus, p);
       this.addMoney(fare);
-      // Every rider pays the same flat fare (by bus tier, not distance) and
-      // gets their own popup beside the bus, by the drop-off platform.
-      // They stack upwards in a little column, one per rider.
-      this.ui.floater(bus.root.localToWorld(POPUP_AT.clone()), fare, j);
+      // Every rider pays the same flat fare (by bus tier, not distance).
+      const at = bus.root.localToWorld(FARE_AT.clone());
+      this.ui.coinBurst(at, 2, bus.root.position);
+      if (total) total.add(fare);
+      else total = this.ui.floater(at, fare);
     }));
 
     const boardStart = 0.15 + leaving.length * 0.22 + (leaving.length ? 0.2 : 0);

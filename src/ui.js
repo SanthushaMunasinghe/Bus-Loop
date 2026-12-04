@@ -21,6 +21,7 @@ export class UI {
     this.pill = $('coin-pill');
     this.layer = $('floaters');
     this.floaters = [];
+    this.flyCoins = [];
     this.shownCoins = 0;
     this.lastText = '';
     this.paused = false;
@@ -103,7 +104,7 @@ export class UI {
     this.pill.classList.add('bump');
   }
 
-  floater(worldPos, amount, stack = 0) {
+  floater(worldPos, amount) {
     const el = document.createElement('div');
     el.className = 'floater';
     el.innerHTML = `<span class="amt">+${formatCoins(amount)}</span><i class="coin"></i><i class="coin"></i>`;
@@ -112,7 +113,6 @@ export class UI {
       el,
       pos: worldPos.clone(),
       amount,
-      stack,
       age: 0,
       add: (n) => {
         f.amount += n;
@@ -127,9 +127,77 @@ export class UI {
     return f;
   }
 
+  // Coins that pop out of a bus and fly into the coin counter.
+  // `away` is a world point the coins should burst away from (the bus).
+  coinBurst(worldPos, n, away) {
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement('i');
+      el.className = 'coin flycoin';
+      el.style.opacity = '0';
+      this.layer.appendChild(el);
+      this.flyCoins.push({ el, pos: worldPos.clone(), away: away ? away.clone() : null, age: -i * 0.06, started: false });
+    }
+  }
+
   clearFloaters() {
     for (const f of this.floaters) f.el.remove();
     this.floaters.length = 0;
+    for (const c of this.flyCoins) c.el.remove();
+    this.flyCoins.length = 0;
+  }
+
+  updateFlyCoins(dt, camera, width, height) {
+    if (!this.flyCoins.length) return;
+    const app = $('app').getBoundingClientRect();
+    const r = this.pill.querySelector('.coin').getBoundingClientRect();
+    const tx = r.left + r.width / 2 - app.left, ty = r.top + r.height / 2 - app.top;
+    const POP = 0.38, FLY = 0.5;
+    for (let i = this.flyCoins.length - 1; i >= 0; i--) {
+      const c = this.flyCoins[i];
+      c.age += dt;
+      if (c.age < 0) continue;
+      if (!c.started) {
+        // Burst out of the fare text, away from the bus (and its riders).
+        _v.copy(c.pos).project(camera);
+        c.x0 = (_v.x * 0.5 + 0.5) * width;
+        c.y0 = (-_v.y * 0.5 + 0.5) * height;
+        let dx = 0, dy = -1;
+        if (c.away) {
+          _v.copy(c.away).project(camera);
+          dx = c.x0 - (_v.x * 0.5 + 0.5) * width;
+          dy = c.y0 - (-_v.y * 0.5 + 0.5) * height;
+          const l = Math.hypot(dx, dy) || 1;
+          dx /= l; dy /= l;
+        }
+        const sp = width * (0.32 + Math.random() * 0.18), side = (Math.random() - 0.5) * width * 0.35;
+        c.vx = dx * sp - dy * side;
+        c.vy = dy * sp + dx * side;
+        c.started = true;
+        c.el.style.opacity = '1';
+      }
+      let x, y, s = 1;
+      if (c.age < POP) {
+        const t = c.age;
+        const slow = 1 - t / (2 * POP); // ease out
+        x = c.x0 + c.vx * t * slow;
+        y = c.y0 + c.vy * t * slow;
+        s = 0.5 + Math.min(1, t / 0.12) * 0.5;
+      } else {
+        const px = c.x0 + c.vx * POP * 0.5, py = c.y0 + c.vy * POP * 0.5;
+        const k = Math.min(1, (c.age - POP) / FLY);
+        const e = k * k * k; // ease in: speeds up toward the counter
+        x = px + (tx - px) * e;
+        y = py + (ty - py) * e;
+        s = 1 - 0.35 * e;
+        if (k >= 1) {
+          c.el.remove();
+          this.flyCoins.splice(i, 1);
+          this.bumpCoins();
+          continue;
+        }
+      }
+      c.el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${s})`;
+    }
   }
 
   // offer = { available, affordable, cost, maxed? }
@@ -164,13 +232,15 @@ export class UI {
     this.setCard(this.cards.stop, o.stop, `${activeStops}/${g.stops.length}`);
     this.setCard(this.cards.route, o.route);
 
+    this.updateFlyCoins(dt, camera, width, height);
+
     // Coin popups follow their spot in the world and drift up.
     for (let i = this.floaters.length - 1; i >= 0; i--) {
       const f = this.floaters[i];
       f.age += dt;
       _v.copy(f.pos).project(camera);
       const x = (_v.x * 0.5 + 0.5) * width;
-      const y = (-_v.y * 0.5 + 0.5) * height - f.age * 22 - f.stack * width * 0.036;
+      const y = (-_v.y * 0.5 + 0.5) * height - f.age * 8;
       f.el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
       f.el.style.opacity = f.age > 1.3 ? Math.max(0, 1 - (f.age - 1.3) / 0.4) : 1;
       if (f.age > 1.7) {
