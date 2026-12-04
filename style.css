@@ -293,16 +293,7 @@ html, body {
 /* The merge icon always stays in full colour. */
 .card.disabled#card-merge .card-icon { filter: none; }
 
-/* Coins that pop out of a bus and fly to the counter. */
-.flycoin {
-  position: absolute;
-  left: 0; top: 0;
-  width: 4.4cqw; height: 4.4cqw;
-  border-width: 0.45cqw;
-  box-shadow: inset 0 0 0 0.7cqw #ffe15c, inset 0 0 0 1cqw #e39b00, 0 0.4cqw 0 rgba(13,59,29,0.35);
-  will-change: transform;
-}
-/* The single fare total over a bus reads a touch larger. */
+/* The stop's fare popup: one value and one coin. */
 .floater { font-size: 3.8cqw; }
 
 /* Keep every buy button on the card's bottom edge. */
