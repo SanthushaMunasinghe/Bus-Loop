@@ -169,7 +169,7 @@ export class UI {
       f.age += dt;
       _v.copy(f.pos).project(camera);
       const x = (_v.x * 0.5 + 0.5) * width;
-      const y = (-_v.y * 0.5 + 0.5) * height - f.age * 45;
+      const y = (-_v.y * 0.5 + 0.5) * height - f.age * 22;
       f.el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
       f.el.style.opacity = f.age > 1.3 ? Math.max(0, 1 - (f.age - 1.3) / 0.4) : 1;
       if (f.age > 1.7) {

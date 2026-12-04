@@ -18,6 +18,8 @@ const MERGE_COLORS = [
 
 const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _l = new THREE.Vector3();
 
+const POPUP_AT = new THREE.Vector3(-1.55, 0.9, -0.2); // bus-local, right side
+
 export class Game {
   constructor(scene, ui) {
     this.scene = scene;
@@ -326,7 +328,9 @@ export class Game {
     // never at the stop where they got on.
     const occupied = bus.seats.map((p, i) => (p && p.boardedAt !== stop ? i : -1)).filter((i) => i >= 0);
     occupied.sort(() => Math.random() - 0.5);
-    const leaving = occupied.length ? occupied.slice(0, 1 + Math.floor(Math.random() * occupied.length)) : [];
+    // At least three get off (or everyone, if fewer are aboard).
+    const least = Math.min(3, occupied.length);
+    const leaving = occupied.slice(0, least + Math.floor(Math.random() * (occupied.length - least + 1)));
     let popup = null;
     leaving.forEach((seat, j) => delay(0.15 + j * 0.22, () => {
       const p = bus.seats[seat];
@@ -335,7 +339,8 @@ export class Game {
       const fare = ECONOMY.fares[bus.tier];
       this.exitPerson(bus, p);
       this.addMoney(fare);
-      const at = bus.root.localToWorld(BACK_DOOR.clone()).setY(1.6);
+      // Coins pop up beside the bus, between it and the drop-off platform.
+      const at = bus.root.localToWorld(POPUP_AT.clone());
       if (popup) popup.add(fare);
       else popup = this.ui.floater(at, fare);
     }));

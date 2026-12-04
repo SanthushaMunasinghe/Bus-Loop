@@ -116,15 +116,15 @@ html, body {
   left: 0; top: 0;
   display: flex;
   align-items: center;
-  gap: 0.6cqw;
-  font-size: 6cqw;
+  gap: 0.3cqw;
+  font-size: 3.2cqw;
   white-space: nowrap;
   will-change: transform, opacity;
 }
-.floater .coin { width: 5.5cqw; height: 5.5cqw; }
-.floater .coin + .coin { margin-left: -3cqw; }
+.floater .coin { width: 3cqw; height: 3cqw; border-width: 0.35cqw; box-shadow: inset 0 0 0 0.5cqw #ffe15c, inset 0 0 0 0.7cqw #e39b00; }
+.floater .coin + .coin { margin-left: -1.6cqw; }
 .floater.pop { animation: pop 0.2s ease-out; }
-@keyframes pop { 50% { font-size: 7cqw; } }
+@keyframes pop { 50% { font-size: 3.8cqw; } }
 
 /* ---------- upgrade panel ---------- */
 #panel {
@@ -272,3 +272,5 @@ html, body {
 .sheet .buy { height: 11cqw; border-radius: 3cqw; }
 .sheet .buy .price { font-size: 7cqw; }
 .sheet .card-title { font-size: 4.7cqw; padding: 1cqw 0 1.2cqw; }
+
+.floater { text-shadow: 0 0.3cqw 0 var(--stroke), 0.2cqw 0 0 var(--stroke), -0.2cqw 0 0 var(--stroke), 0 -0.2cqw 0 var(--stroke), 0.15cqw 0.15cqw 0 var(--stroke), -0.15cqw 0.15cqw 0 var(--stroke); }
