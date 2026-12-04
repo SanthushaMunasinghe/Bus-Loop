@@ -22,7 +22,7 @@ const CAM_DIR = new THREE.Vector3(0, 1, 0.75).normalize();
 // Lights: bright, soft, sun from the top-left.
 scene.add(new THREE.HemisphereLight(0xffffff, 0x7fb04f, 1.5));
 const sun = new THREE.DirectionalLight(0xfff3da, 2.2);
-sun.position.set(-9, 20, -5);
+sun.position.set(-9, 20, 7); // front-left, so building fronts and faces catch light
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004;

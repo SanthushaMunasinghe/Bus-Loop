@@ -71,69 +71,104 @@ function tuft() {
 
 // ------------------------------------------------------------------ town
 
-const geo = {
-  tile: new RoundedBoxGeometry(2.1, 0.14, 2.0, 2, 0.06),
-  body: new RoundedBoxGeometry(1.3, 0.95, 1.1, 2, 0.05),
-  shopBody: new RoundedBoxGeometry(1.45, 0.95, 1.15, 2, 0.05),
-  door: new THREE.BoxGeometry(0.3, 0.48, 0.05),
-  window: new THREE.BoxGeometry(0.27, 0.27, 0.05),
-  frame: new THREE.BoxGeometry(0.33, 0.33, 0.04),
-  chimney: new THREE.BoxGeometry(0.17, 0.4, 0.17),
-  flatRoof: new RoundedBoxGeometry(1.6, 0.14, 1.3, 2, 0.05),
-  stripe: new THREE.BoxGeometry(0.27, 0.05, 0.42),
-  shopWindow: new THREE.BoxGeometry(0.6, 0.38, 0.05),
+// Terraced town blocks: two-tone units under a flat dark roof, a chimney,
+// framed windows, and the odd shop front with a striped awning. Each sits on
+// its own paved plot.
+const C = {
+  terracotta: 0xd9774f, cream: 0xf3dfb4, sage: 0x9db58b, slate: 0x8fa5b3,
+  brick: 0xc9623f, peach: 0xeea06e, green: 0x7f9d6c,
 };
+const PAVE = 0xead6c0, ROOF = 0x6c7079, LEDGE = 0xe6ddd0, WIN = 0x3c4956, FRAME = 0xf6efe4;
 
-const roofGeo = (() => {
-  const s = new THREE.Shape();
-  s.moveTo(-0.82, 0);
-  s.lineTo(0.82, 0);
-  s.lineTo(0, 0.62);
-  s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 1.3, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 });
-  g.translate(0, 0, -0.65);
-  return g;
-})();
+const tgeo = {
+  win: new RoundedBoxGeometry(0.28, 0.34, 0.06, 2, 0.04),
+  frame: new RoundedBoxGeometry(0.36, 0.42, 0.04, 2, 0.04),
+  door: new RoundedBoxGeometry(0.32, 0.58, 0.06, 2, 0.04),
+  shop: new RoundedBoxGeometry(0.66, 0.42, 0.06, 2, 0.05),
+  stripe: new THREE.BoxGeometry(0.15, 0.04, 0.34),
+  chimney: new RoundedBoxGeometry(0.24, 0.36, 0.24, 2, 0.04),
+  chimneyCap: new RoundedBoxGeometry(0.3, 0.07, 0.3, 2, 0.03),
+};
+const darker = (c, k = 0.72) => new THREE.Color(c).multiplyScalar(k).getHex();
 
-const WALL = 0xf8ecd9, TILE = 0xeadfcd, DOOR = 0x9a5f32, GLASS = 0x8fd3ff;
-
-function house(roof, scale = 1) {
+// units: [{ c: wall colour, ground?: ground-floor colour, shop?: awning colour }]
+function terrace(units, { chimney = 0, scale = 1 } = {}) {
   const g = new THREE.Group();
-  g.add(mesh(geo.tile, TILE, 0, 0.07, 0));
-  g.add(mesh(geo.body, WALL, 0, 0.62, -0.1));
-  g.add(mesh(roofGeo, roof, 0, 1.08, -0.1));
-  g.add(mesh(geo.chimney, roof === 0xe8503f ? 0xc23d2f : 0x2f62b8, 0.38, 1.45, -0.3));
-  g.add(mesh(geo.door, DOOR, 0.22, 0.38, 0.47));
-  g.add(mesh(geo.frame, 0xffffff, -0.3, 0.68, 0.46));
-  g.add(mesh(geo.window, GLASS, -0.3, 0.68, 0.475, { roughness: 0.2 }));
+  const UW = 1.25, D = 0.95, H = 2.0, BASE = 0.12;
+  const W = UW * units.length;
+  const add = (geo, color, x, y, z, opts) => {
+    const m = mesh(geo, color, x, y, z, opts);
+    g.add(m);
+    return m;
+  };
+
+  // Paved plot.
+  add(new RoundedBoxGeometry(W + 0.9, BASE, D + 1.0, 2, 0.06), PAVE, 0, BASE / 2, 0.15);
+
+  units.forEach((u, i) => {
+    const x = -W / 2 + UW * (i + 0.5);
+    add(new RoundedBoxGeometry(UW + 0.01, H, D, 2, 0.04), u.c, x, BASE + H / 2, 0);
+    if (u.ground) add(new RoundedBoxGeometry(UW + 0.03, H * 0.42, D + 0.03, 2, 0.04), u.ground, x, BASE + H * 0.21, 0);
+    const fz = D / 2 + 0.02;
+    // Upper windows.
+    for (const dx of [-0.26, 0.26]) {
+      add(tgeo.frame, FRAME, x + dx, BASE + H * 0.72, fz);
+      add(tgeo.win, WIN, x + dx, BASE + H * 0.72, fz + 0.015, { roughness: 0.25 });
+    }
+    // Ground floor: a shop front with an awning, or a window and a door.
+    const gy = BASE + 0.36;
+    if (u.shop) {
+      add(tgeo.shop, WIN, x - 0.18, gy + 0.03, fz + 0.01, { roughness: 0.25 });
+      add(tgeo.door, darker(u.ground || u.c, 0.6), x + 0.38, BASE + 0.29, fz, {});
+      for (let k = 0; k < 6; k++) {
+        const st = add(tgeo.stripe, k % 2 ? 0xffffff : u.shop, x - 0.555 + k * 0.15, gy + 0.33, fz + 0.14);
+        st.rotation.x = 0.5;
+      }
+    } else {
+      add(tgeo.door, darker(u.ground || u.c, 0.6), x + 0.26, BASE + 0.29, fz);
+      add(tgeo.frame, FRAME, x - 0.26, gy + 0.06, fz);
+      add(tgeo.win, WIN, x - 0.26, gy + 0.06, fz + 0.015, { roughness: 0.25 });
+    }
+  });
+
+  // Ledge, flat roof and a chimney.
+  add(new RoundedBoxGeometry(W + 0.1, 0.07, D + 0.1, 2, 0.03), LEDGE, 0, BASE + H + 0.02, 0);
+  add(new RoundedBoxGeometry(W + 0.14, 0.12, D + 0.14, 2, 0.05), ROOF, 0, BASE + H + 0.1, 0);
+  const cx = -W / 2 + UW * (chimney + 0.5) + 0.2;
+  add(tgeo.chimney, C.brick, cx, BASE + H + 0.36, -0.2);
+  add(tgeo.chimneyCap, darker(C.brick), cx, BASE + H + 0.56, -0.2);
+
   g.scale.setScalar(scale);
   return g;
 }
 
-function shop(scale = 1) {
+// A puffy round tree, like the town reference.
+function roundTree(scale = 1) {
   const g = new THREE.Group();
-  g.add(mesh(geo.tile, TILE, 0, 0.07, 0));
-  g.add(mesh(geo.shopBody, WALL, 0, 0.62, -0.1));
-  g.add(mesh(geo.flatRoof, 0xf2c79a, 0, 1.13, -0.1));
-  g.add(mesh(geo.door, DOOR, 0.38, 0.38, 0.5));
-  g.add(mesh(geo.shopWindow, GLASS, -0.25, 0.55, 0.5, { roughness: 0.2 }));
-  // Red and white striped awning.
-  for (let i = 0; i < 6; i++) {
-    const s = mesh(geo.stripe, i % 2 ? 0xffffff : 0xe8473c, -0.675 + i * 0.27, 0.95, 0.62);
-    s.rotation.x = 0.55;
-    g.add(s);
-  }
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.0, 10), mat(0x8a5a32));
+  trunk.position.y = 0.5;
+  trunk.castShadow = true;
+  g.add(trunk);
+  blob(g, 0x7ccf3c, 0, 1.55, 0, 0.85);
+  blob(g, 0x8ad94a, -0.4, 1.45, 0.3, 0.55);
+  blob(g, 0x8ad94a, 0.42, 1.5, 0.25, 0.52);
+  blob(g, 0x95e055, 0.05, 1.95, 0.15, 0.5);
   g.scale.setScalar(scale);
   return g;
+}
+
+// A long strip of pavement.
+function sidewalk(len, width = 1.4) {
+  return mesh(new RoundedBoxGeometry(len, 0.1, width, 2, 0.05), PAVE, 0, 0.05, 0);
 }
 
 // ------------------------------------------------------------------ layouts
 
-function groundTexture() {
+function groundTexture(base = '#93d45a') {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#93d45a';
+  g.fillStyle = base;
   g.fillRect(0, 0, 512, 512);
   // Soft sunlight glow, top-left like the reference.
   const glow = g.createRadialGradient(150, 130, 10, 180, 180, 330);
@@ -158,11 +193,21 @@ const LAYOUTS = {
     tufts: [[180, 262], [310, 920], [205, 1292], [785, 1295], [540, 760], [925, 900]],
   },
   town: {
-    houses: [[110, 215, 0x3d7fe0], [850, 215, 0xe8503f], [560, 392, 0xe8503f, 0.85], [280, 770, 0x3d7fe0], [770, 1062, 0x3d7fe0]],
-    shops: [[660, 880], [110, 1052]],
-    trees: [[45, 120, 0.8], [890, 1010, 0.85], [230, 620, 0.7], [470, 860, 0.7]],
-    bushes: [[45, 330, 1], [890, 345, 1], [55, 940, 0.9], [895, 900, 0.9], [560, 600, 0.8], [330, 1060, 0.8]],
-    tufts: [[200, 880], [700, 870], [300, 620], [600, 150], [880, 650], [40, 700]],
+    ground: '#a6dc5c',
+    // [x, y, units, scale, chimney unit]
+    terraces: [
+      [210, 320, [{ c: C.terracotta, shop: 0xf0703a }, { c: C.cream }], 1.2, 0],
+      [860, 175, [{ c: C.peach }, { c: C.cream, ground: C.green }], 1.15, 1],
+      [522, 378, [{ c: C.terracotta, shop: 0xf0703a }, { c: C.cream }], 0.78, 0],
+      [292, 738, [{ c: C.slate }, { c: C.brick }], 1.15, 0],
+      [592, 836, [{ c: C.cream, shop: 0xf2c230 }], 1.05, 0],
+      [130, 1072, [{ c: C.cream, ground: C.green }, { c: C.brick }], 1.15, 0],
+      [812, 1076, [{ c: C.terracotta }, { c: C.sage }], 1.15, 1],
+    ],
+    sidewalks: [[470, 1122, 26]],
+    roundTrees: [[60, 140, 0.8], [905, 590, 0.8], [905, 990, 0.85], [470, 1060, 0.7], [370, 160, 0.7]],
+    bushes: [[45, 330, 1], [890, 345, 1], [55, 940, 0.9], [330, 590, 0.6]],
+    tufts: [[200, 880], [700, 870], [300, 640], [600, 150], [880, 650], [40, 700]],
   },
 };
 
@@ -175,17 +220,18 @@ export function buildScenery(level, px) {
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(80, 80),
-    new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 1 })
+    new THREE.MeshStandardMaterial({ map: groundTexture(LAYOUTS[level.theme].ground), roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   group.add(ground);
 
   const L = LAYOUTS[level.theme];
-  (L.houses || []).forEach(([x, y, roof, s]) => place(house(roof, s), [x, y]));
-  (L.shops || []).forEach(([x, y, s]) => place(shop(s), [x, y]));
-  L.trees.forEach(([x, y, s]) => place(tree(s), [x, y]));
-  L.bushes.forEach(([x, y, s]) => place(bush(s), [x, y]));
-  L.tufts.forEach(([x, y]) => place(tuft(), [x, y]));
+  (L.terraces || []).forEach(([x, y, units, s, chimney]) => place(terrace(units, { scale: s, chimney }), [x, y]));
+  (L.sidewalks || []).forEach(([x, y, len]) => place(sidewalk(len), [x, y]));
+  (L.roundTrees || []).forEach(([x, y, s]) => place(roundTree(s), [x, y]));
+  (L.trees || []).forEach(([x, y, s]) => place(tree(s), [x, y]));
+  (L.bushes || []).forEach(([x, y, s]) => place(bush(s), [x, y]));
+  (L.tufts || []).forEach(([x, y]) => place(tuft(), [x, y]));
   return group;
 }
