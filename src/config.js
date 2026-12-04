@@ -28,14 +28,15 @@ export const BUS = {
 
 // Economy. Balanced by fast-forwarding the real game with a bot player that
 // adds stops first, fills the road with buses, then merges: it can afford the
-// route upgrade at ~18-19 minutes from a one-bus start, so a casual player
+// route upgrade at ~18.5-20 minutes from a one-bus start (with at least 3 riders
+// getting off per stop), so a casual player
 // lands around 20. Riders per minute are capped by stops (~40/stop), so stops set
 // the volume and merges set the fare.
 export const ECONOMY = {
   fares: [2, 7, 25, 90],                  // coins per passenger, by bus tier
   addBus: { base: 5, growth: 1.12 },     // nth bus bought costs base * growth^n
   merge: { base: 20, growth: 1.2 },
-  routeUpgrade: [15000],                  // cost to move from route i to i+1
+  routeUpgrade: [34000],                  // cost to move from route i to i+1
   // Stop prices live on each route (levels.js) and restart on a new route.
 };
 
