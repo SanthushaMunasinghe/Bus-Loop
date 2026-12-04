@@ -328,13 +328,9 @@ export class Game {
     bus.state = 'dwell';
     stop.busAt = bus;
 
-    // A random number of riders get off at the back door and pay —
-    // never at the stop where they got on.
-    const occupied = bus.seats.map((p, i) => (p && p.boardedAt !== stop ? i : -1)).filter((i) => i >= 0);
-    occupied.sort(() => Math.random() - 0.5);
-    // At least three get off (or everyone, if fewer are aboard).
-    const least = Math.min(3, occupied.length);
-    const leaving = occupied.slice(0, least + Math.floor(Math.random() * (occupied.length - least + 1)));
+    // Everyone aboard rides one stop: they all get off at the back door and
+    // pay (riders who just got on here stay put).
+    const leaving = bus.seats.map((p, i) => (p && p.boardedAt !== stop ? i : -1)).filter((i) => i >= 0);
     leaving.forEach((seat, j) => delay(0.15 + j * 0.22, () => {
       const p = bus.seats[seat];
       if (!p) return;
