@@ -103,7 +103,7 @@ export class UI {
     this.pill.classList.add('bump');
   }
 
-  floater(worldPos, amount) {
+  floater(worldPos, amount, stack = 0) {
     const el = document.createElement('div');
     el.className = 'floater';
     el.innerHTML = `<span class="amt">+${formatCoins(amount)}</span><i class="coin"></i><i class="coin"></i>`;
@@ -112,6 +112,7 @@ export class UI {
       el,
       pos: worldPos.clone(),
       amount,
+      stack,
       age: 0,
       add: (n) => {
         f.amount += n;
@@ -169,7 +170,7 @@ export class UI {
       f.age += dt;
       _v.copy(f.pos).project(camera);
       const x = (_v.x * 0.5 + 0.5) * width;
-      const y = (-_v.y * 0.5 + 0.5) * height - f.age * 22;
+      const y = (-_v.y * 0.5 + 0.5) * height - f.age * 22 - f.stack * width * 0.036;
       f.el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
       f.el.style.opacity = f.age > 1.3 ? Math.max(0, 1 - (f.age - 1.3) / 0.4) : 1;
       if (f.age > 1.7) {

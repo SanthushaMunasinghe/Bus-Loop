@@ -134,6 +134,10 @@ export class Game {
       maxed: routeCost === undefined,
       cost: routeCost ?? 0,
     };
+    // Nothing left to buy: the card shows MAX instead of a price.
+    bus.maxed = !bus.available;
+    stop.maxed = !stop.available;
+    merge.maxed = this.buses.length >= this.maxBuses && this.buses.every((b) => b.tier === MAX_TIER);
     for (const o of [merge, bus, stop, route]) o.affordable = o.available && this.money >= o.cost;
     return { merge, bus, stop, route };
   }
@@ -331,7 +335,6 @@ export class Game {
     // At least three get off (or everyone, if fewer are aboard).
     const least = Math.min(3, occupied.length);
     const leaving = occupied.slice(0, least + Math.floor(Math.random() * (occupied.length - least + 1)));
-    let popup = null;
     leaving.forEach((seat, j) => delay(0.15 + j * 0.22, () => {
       const p = bus.seats[seat];
       if (!p) return;
@@ -339,10 +342,10 @@ export class Game {
       const fare = ECONOMY.fares[bus.tier];
       this.exitPerson(bus, p);
       this.addMoney(fare);
-      // Coins pop up beside the bus, between it and the drop-off platform.
-      const at = bus.root.localToWorld(POPUP_AT.clone());
-      if (popup) popup.add(fare);
-      else popup = this.ui.floater(at, fare);
+      // Every rider pays the same flat fare (by bus tier, not distance) and
+      // gets their own popup beside the bus, by the drop-off platform.
+      // They stack upwards in a little column, one per rider.
+      this.ui.floater(bus.root.localToWorld(POPUP_AT.clone()), fare, j);
     }));
 
     const boardStart = 0.15 + leaving.length * 0.22 + (leaving.length ? 0.2 : 0);

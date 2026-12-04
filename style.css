@@ -274,3 +274,16 @@ html, body {
 .sheet .card-title { font-size: 4.7cqw; padding: 1cqw 0 1.2cqw; }
 
 .floater { text-shadow: 0 0.3cqw 0 var(--stroke), 0.2cqw 0 0 var(--stroke), -0.2cqw 0 0 var(--stroke), 0 -0.2cqw 0 var(--stroke), 0.15cqw 0.15cqw 0 var(--stroke), -0.15cqw 0.15cqw 0 var(--stroke); }
+
+/* Merge card: a short note under the icon. */
+.card-icon.with-note { flex-direction: column; gap: 0.2cqw; }
+.card-icon.with-note svg { height: 5.6cqw; }
+.note {
+  font-size: 2.7cqw;
+  line-height: 1;
+  color: #fff;
+  letter-spacing: 0.15cqw;
+  white-space: nowrap;
+  text-shadow: 0 0.25cqw 0 var(--stroke), 0.2cqw 0 0 var(--stroke), -0.2cqw 0 0 var(--stroke), 0 -0.2cqw 0 var(--stroke);
+}
+.note b { color: #6cf05a; font-weight: normal; }
