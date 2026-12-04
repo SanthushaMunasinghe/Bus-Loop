@@ -12,7 +12,7 @@ export const MAX_TIER = TIERS.length - 1;
 export const CAPACITY = 6;      // seats per bus (all tiers)
 export const WAITING = 6;       // people waiting at each stop
 export const MERGE_COUNT = 3;   // same-tier buses needed for one merge
-export const START_BUSES = 2;
+export const START_BUSES = 1;
 export const MAX_BUSES = 20;
 
 export const ROAD_WIDTH = 2.1;
@@ -28,14 +28,14 @@ export const BUS = {
 
 // Economy. Balanced by fast-forwarding the real game with a bot player that
 // adds stops first, fills the road with buses, then merges: it can afford the
-// route upgrade at ~17 minutes (deciding every 4s), so a casual player lands
-// around 20. Riders per minute are capped by stops (~40/stop), so stops set
+// route upgrade at ~18-19 minutes from a one-bus start, so a casual player
+// lands around 20. Riders per minute are capped by stops (~40/stop), so stops set
 // the volume and merges set the fare.
 export const ECONOMY = {
   fares: [2, 7, 25, 90],                  // coins per passenger, by bus tier
   addBus: { base: 5, growth: 1.12 },     // nth bus bought costs base * growth^n
   merge: { base: 20, growth: 1.2 },
-  routeUpgrade: [12000],                  // cost to move from route i to i+1
+  routeUpgrade: [15000],                  // cost to move from route i to i+1
   // Stop prices live on each route (levels.js) and restart on a new route.
 };
 

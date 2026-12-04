@@ -6,14 +6,15 @@ import { puff } from './fx.js';
 const L = BUS.length;
 const W = BUS.width;
 
-// Bus-local space: +z forward, +x is the left side (kerb / bus-stop side).
+// Bus-local space: +z forward, +x is the left side (outer platform, boarding),
+// -x is the right side (inner platform, getting off).
 // Three rows of two seats.
 export const SEATS = [0.95, 0.25, -0.45].flatMap((z) => [
   new THREE.Vector3(-0.32, 0.11, z),
   new THREE.Vector3(0.32, 0.11, z),
 ]);
 export const FRONT_DOOR = new THREE.Vector3(W / 2 + 0.35, 0, 1.0); // get in
-export const BACK_DOOR = new THREE.Vector3(W / 2 + 0.35, 0, -1.05); // get out
+export const BACK_DOOR = new THREE.Vector3(-(W / 2 + 0.35), 0, -1.05); // get out (right side)
 const EXHAUST = new THREE.Vector3(-0.45, 0.22, -L / 2 - 0.15);
 
 // Look per merge tier: old → green → red → blue luxury.
@@ -119,10 +120,10 @@ function buildBusModel(tier) {
   const bumperOpts = { metalness: st.bumperMetal, roughness: st.bumperMetal > 0.3 ? 0.3 : 0.7 };
   for (const sz of [-1, 1]) g.add(at(rbox(W + 0.04, 0.12, 0.12, 0.05, st.bumper, bumperOpts), 0, 0.25, sz * (L / 2 + 0.03)));
 
-  // Doors on the left side: front = in, back = out.
-  for (const dz of [FRONT_DOOR.z, BACK_DOOR.z]) {
-    g.add(at(box(0.02, 0.5, 0.5, st.trim, st.lux ? shiny : {}), W / 2 + 0.008, 0.5, dz));
-    g.add(at(box(0.02, 0.22, 0.36, st.glass, { roughness: 0.2 }), W / 2 + 0.02, 0.58, dz));
+  // Front door on the left (get in), back door on the right (get out).
+  for (const [sx, dz] of [[1, FRONT_DOOR.z], [-1, BACK_DOOR.z]]) {
+    g.add(at(box(0.02, 0.5, 0.5, st.trim, st.lux ? shiny : {}), sx * (W / 2 + 0.008), 0.5, dz));
+    g.add(at(box(0.02, 0.22, 0.36, st.glass, { roughness: 0.2 }), sx * (W / 2 + 0.02), 0.58, dz));
   }
 
   // Destination sign on newer buses.

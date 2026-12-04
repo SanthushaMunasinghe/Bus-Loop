@@ -191,12 +191,8 @@ export class Game {
   upgradeRoute() {
     const o = this.offers().route;
     if (!o.affordable) return;
-    this.spend(o.cost);
-    this.switching = true;
-    this.ui.transition(LEVELS[this.levelIndex + 1].name, () => {
-      this.loadLevel(this.levelIndex + 1);
-      this.switching = false;
-    });
+    // A new route is a fresh start: buses, coins and prices all reset.
+    this.switchRoute(this.levelIndex + 1);
   }
 
   spawnBus(tier, s, animated) {
@@ -404,19 +400,25 @@ export class Game {
     const from = p.root.position.clone();
     const s0 = p.root.scale.x;
     const yaw0 = p.root.rotation.y;
-    const yaw1 = Math.atan2(_l.x, _l.z);
-    const away = _l.clone(), back = _t.clone();
+    // Riders leave by the right-side back door onto the inner platform,
+    // cross it, and wander off.
+    const away = _l.clone().negate(), fwd = _t.clone();
+    const yaw1 = Math.atan2(away.x, away.z);
     tween(0.3, (k) => {
       p.root.position.lerpVectors(from, door, k);
       p.root.position.y += Math.sin(k * Math.PI) * 0.6;
       p.root.scale.setScalar(s0 + (1 - s0) * k);
       p.root.rotation.set(0, lerpAngle(yaw0, yaw1, k), 0);
     }, () => {
-      const dest = door.clone()
-        .addScaledVector(away, 1.3 + Math.random() * 0.5)
-        .addScaledVector(back, -1.4 - Math.random() * 0.8);
-      p.walkTo(dest, 2.4, () => {
-        tween(0.25, (k) => p.root.scale.setScalar(Math.max(0.001, 1 - k)), () => p.dispose());
+      const onPlatform = door.clone()
+        .addScaledVector(away, 1.0 + Math.random() * 0.3)
+        .addScaledVector(fwd, 0.4 + Math.random() * 1.1)
+        .setY(0.2);
+      p.walkTo(onPlatform, 2.4, () => {
+        const off = onPlatform.clone().addScaledVector(away, 1.4 + Math.random() * 0.4).setY(0);
+        p.walkTo(off, 2.4, () => {
+          tween(0.25, (k) => p.root.scale.setScalar(Math.max(0.001, 1 - k)), () => p.dispose());
+        });
       });
     });
   }

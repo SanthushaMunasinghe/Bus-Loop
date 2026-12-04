@@ -67,20 +67,36 @@ export class BusStop {
     glyph.position.set(0, 0.01, 0.1);
     sign.add(board, plate, glyph);
     this.inner.add(sign);
+
+    // Plain platform across the road (no sign): riders get off onto it.
+    this.exitSide = new THREE.Group();
+    this.exitSide.position.x = -2 * (ROAD_WIDTH / 2 + 1.15);
+    const plat2 = new THREE.Mesh(platformGeo, mats.platform);
+    plat2.position.y = 0.1;
+    plat2.castShadow = plat2.receiveShadow = true;
+    const top2 = new THREE.Mesh(platformTopGeo, mats.top);
+    top2.position.y = 0.19;
+    top2.receiveShadow = true;
+    this.exitSide.add(plat2, top2);
+    this.group.add(this.exitSide);
   }
 
   activate(animated) {
     this.active = true;
     this.group.visible = true;
     if (animated) {
-      this.inner.scale.setScalar(0.001);
-      tween(0.5, (k) => this.inner.scale.setScalar(Math.max(0.001, k)), () => this.refill(true), easeOutBack);
+      const pop = (k) => {
+        this.inner.scale.setScalar(Math.max(0.001, k));
+        this.exitSide.scale.setScalar(Math.max(0.001, k));
+      };
+      pop(0);
+      tween(0.5, pop, () => this.refill(true), easeOutBack);
     } else {
       this.refill(false);
     }
   }
 
-  // Top the queue back up to four.
+  // Top the queue back up.
   refill(animated = true) {
     let n = 0;
     this.waiting.forEach((p, i) => {

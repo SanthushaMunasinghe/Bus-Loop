@@ -52,8 +52,8 @@ export const LEVELS = [
       [116, 840], [742, 330], [300, 966], [396, 590], [640, 968],
     ],
     startStops: 3,
-    // Seven more stops to buy; income here is far higher (buses carry over).
-    stopPrice: { base: 400, growth: 2 },
+    // Seven more stops to buy; the route starts from scratch like Route 1.
+    stopPrice: { base: 60, growth: 1.9 },
     // The middle road (heading right) passes over the left side of the top loop.
     bridge: { at: [390, 470], overDir: [1, 0], height: 1.35, flat: 1.6, ramp: 4.5 },
   },
